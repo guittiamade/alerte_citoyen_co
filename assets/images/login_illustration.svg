@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" rx="16" fill="#E3F2FD"/>
+  <path d="M150 70H50C45.5817 70 42 73.5817 42 78V162C42 166.418 45.5817 170 50 170H150C154.418 170 158 166.418 158 162V78C158 73.5817 154.418 70 150 70Z" fill="#90CAF9"/>
+  <path d="M150 70V62C150 57.5817 146.418 54 142 54H58C53.5817 54 50 57.5817 50 62V70" stroke="#1E88E5" stroke-width="4"/>
+  <rect x="70" y="90" width="60" height="40" rx="4" fill="#E3F2FD"/>
+  <rect x="80" y="100" width="40" height="4" rx="2" fill="#1E88E5"/>
+  <rect x="80" y="110" width="30" height="4" rx="2" fill="#1E88E5"/>
+  <rect x="80" y="120" width="35" height="4" rx="2" fill="#1E88E5"/>
+  <circle cx="100" cy="150" r="12" fill="#1E88E5"/>
+  <path d="M100 146V154" stroke="white" stroke-width="2" stroke-linecap="round"/>
+  <path d="M96 150H104" stroke="white" stroke-width="2" stroke-linecap="round"/>
+</svg>

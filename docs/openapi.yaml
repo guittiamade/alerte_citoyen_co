@@ -1,0 +1,485 @@
+openapi: 3.0.3
+info:
+  title: Alerte Citoyen API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000/api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        tel: { type: string, nullable: true }
+        profile_id: { type: integer, nullable: true }
+    Alerte:
+      type: object
+      properties:
+        id: { type: integer }
+        titre: { type: string }
+        description: { type: string, nullable: true }
+        photo: { type: string, nullable: true }
+        localisation: { type: string, nullable: true }
+        statut: { type: string, enum: [en_attente, en_cours, termine] }
+        citoyen_id: { type: integer }
+        gestionnaire_id: { type: integer, nullable: true }
+        direction_id: { type: integer, nullable: true }
+        type_alerte_id: { type: integer }
+    Direction:
+      type: object
+      properties:
+        id: { type: integer }
+        description: { type: string }
+        direction_generale: { type: string, nullable: true }
+    TypeAlerte:
+      type: object
+      properties:
+        id: { type: integer }
+        nom: { type: string }
+        description: { type: string, nullable: true }
+    Notification:
+      type: object
+      properties:
+        id: { type: integer }
+        message: { type: string }
+        date_envoi: { type: string, format: date-time, nullable: true }
+        statut: { type: boolean }
+        utilisateur_id: { type: integer }
+        alerte_id: { type: integer, nullable: true }
+paths:
+  /auth/register:
+    post:
+      summary: Register user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                email: { type: string }
+                password: { type: string }
+                tel: { type: string, nullable: true }
+      responses:
+        '200':
+          description: OK
+  /auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: OK }
+  /auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+  /alertes:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: statut
+          schema: { type: string, enum: [en_attente, en_cours, termine] }
+      responses:
+        '200': { description: OK }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titre, type_alerte_id]
+              properties:
+                titre: { type: string }
+                description: { type: string }
+                photo: { type: string }
+                localisation: { type: string }
+                type_alerte_id: { type: integer }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Alerte' } } } }
+  /alertes/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: OK }
+    put:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200': { description: OK }
+  /alertes/{id}/statut:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                statut: { type: string, enum: [en_attente, en_cours, termine] }
+                direction_id: { type: integer }
+      responses:
+        '200': { description: OK }
+
+  /citoyen/alertes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Lister mes alertes (citoyen)
+      parameters:
+        - in: query
+          name: statut
+          schema: { type: string, enum: [en_attente, en_cours, termine] }
+        - in: query
+          name: type_alerte_id
+          schema: { type: integer }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: date_from
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          schema: { type: string, format: date }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: OK }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Créer une alerte (citoyen)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titre, type_alerte_id]
+              properties:
+                titre: { type: string }
+                description: { type: string, nullable: true }
+                photo: { type: string, nullable: true }
+                localisation: { type: string, nullable: true }
+                type_alerte_id: { type: integer }
+      responses:
+        '201': { description: Created }
+
+  /citoyen/alertes/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Détail alerte (citoyen)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: OK }
+
+  /gestionnaire/alertes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Lister alertes (gestionnaire)
+      parameters:
+        - in: query
+          name: statut
+          schema: { type: string, enum: [en_attente, en_cours, termine] }
+        - in: query
+          name: type_alerte_id
+          schema: { type: integer }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: date_from
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          schema: { type: string, format: date }
+        - in: query
+          name: direction_id
+          schema: { type: integer }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: OK }
+
+  /gestionnaire/alertes/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Détail alerte (gestionnaire)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: OK }
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Modifier partiellement une alerte (gestionnaire)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                titre: { type: string }
+                description: { type: string, nullable: true }
+                photo: { type: string, nullable: true }
+                localisation: { type: string, nullable: true }
+                type_alerte_id: { type: integer }
+      responses:
+        '200': { description: OK }
+
+  /gestionnaire/alertes/{id}/statut:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Changer le statut (gestionnaire)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statut]
+              properties:
+                statut: { type: string, enum: [en_attente, en_cours, termine] }
+                direction_id: { type: integer, nullable: true }
+      responses:
+        '200': { description: OK }
+
+  /gestionnaire/alertes/{id}/approuver:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Approuver la résolution (gestionnaire)
+      responses:
+        '200': { description: OK }
+
+  /direction/alertes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Lister alertes de ma direction (direction)
+      parameters:
+        - in: query
+          name: statut
+          schema: { type: string, enum: [en_attente, en_cours, termine] }
+        - in: query
+          name: type_alerte_id
+          schema: { type: integer }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: date_from
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          schema: { type: string, format: date }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: OK }
+
+  /direction/alertes/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Détail alerte (direction)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: OK }
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Modifier partiellement une alerte (direction)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200': { description: OK }
+
+  /direction/alertes/{id}/statut:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Changer le statut (direction)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statut]
+              properties:
+                statut: { type: string, enum: [en_attente, en_cours, termine] }
+      responses:
+        '200': { description: OK }
+
+  /directions:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Lister directions (auth)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Direction' }
+
+  /notifications:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Lister mes notifications
+      parameters:
+        - in: query
+          name: statut
+          schema: { type: integer, enum: [0,1] }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: OK }
+
+  /notifications/{id}:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Marquer une notification comme lue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                statut: { type: boolean }
+      responses:
+        '200': { description: OK }
+
+  /citoyen/stats:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Statistiques du citoyen connecté
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  en_attente: { type: integer }
+                  en_cours: { type: integer }
+                  termine: { type: integer }
+
+  /gestionnaire/stats:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Statistiques du gestionnaire connecté
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assignes: { type: integer }
+                  en_cours: { type: integer }
+                  termine: { type: integer }
+
+  /direction/stats:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Statistiques pour la direction de l'utilisateur
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  receptionnes: { type: integer }
+                  en_cours: { type: integer }
+                  termine: { type: integer }
+
+  /admin/stats:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Statistiques globales (admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  en_attente: { type: integer }
+                  en_cours: { type: integer }
+                  termine: { type: integer }
